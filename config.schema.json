@@ -1,0 +1,96 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "dry_below": {
+        "type": "integer",
+        "title": "Water when soil moisture is at or below (%)",
+        "default": 35,
+        "minimum": 5,
+        "maximum": 90,
+        "description": "Average room soil moisture that starts watering."
+      },
+      "wet_above": {
+        "type": "integer",
+        "title": "Stop watering at or above (%)",
+        "default": 55,
+        "minimum": 10,
+        "maximum": 100,
+        "description": "Stop when the soil reaches this level, or at the maximum run time."
+      },
+      "water_minutes": {
+        "type": "integer",
+        "title": "Maximum watering time (minutes)",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 120,
+        "description": "A watering cycle stops after this even if the soil is still reading dry."
+      },
+      "soak_minutes": {
+        "type": "integer",
+        "title": "Soak time between cycles (minutes)",
+        "default": 90,
+        "minimum": 0,
+        "maximum": 720,
+        "advanced": true,
+        "description": "How long to wait after a cycle before watering the same zone again."
+      },
+      "max_cycles_per_day": {
+        "type": "integer",
+        "title": "Maximum cycles per zone per day",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 10,
+        "advanced": true
+      },
+      "rain_skip_chance": {
+        "type": "integer",
+        "title": "Skip when rain chance is at or above (%)",
+        "default": 60,
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Uses the day's weather forecast; set to 100 to skip only on measured rain."
+      },
+      "rain_skip_mm": {
+        "type": "number",
+        "title": "Skip when rain forecast is at or above (mm)",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 100,
+        "advanced": true
+      },
+      "frost_c": {
+        "type": "number",
+        "title": "Frost guard at or below (°C)",
+        "default": 1,
+        "minimum": -10,
+        "maximum": 10,
+        "description": "Pause watering when the current or forecast low reaches this."
+      },
+      "override_minutes": {
+        "type": "integer",
+        "title": "Respect hand changes for (minutes)",
+        "default": 30,
+        "minimum": 0,
+        "maximum": 480,
+        "advanced": true
+      },
+      "interval_seconds": {
+        "type": "integer",
+        "title": "Check interval (seconds)",
+        "default": 60,
+        "minimum": 15,
+        "maximum": 3600,
+        "advanced": true
+      },
+      "timezone": {
+        "type": "string",
+        "title": "Timezone",
+        "placeholder": "Europe/Rome",
+        "advanced": true,
+        "description": "IANA timezone for the daily cycle and soak clock. Empty uses the hub's timezone."
+      }
+    },
+    "required": []
+  }
+}
