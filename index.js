@@ -165,10 +165,6 @@ function noteMirror(current, device) {
   return entry;
 }
 
-function labelFor(entry) {
-  return (entry && (entry.name || entry.id)) || "";
-}
-
 function isSoilSensor(entry) {
   return Boolean(entry) && !entry.virtual && entry.id !== STATUS_ID &&
     num(entry.state.soil_moisture, null) !== null;
@@ -193,7 +189,7 @@ function weatherInfo(current) {
     (rainDay !== null && rainDay >= cfg.rainMm);
   const frostRisk = (temperature !== null && temperature <= cfg.frostC) ||
     (forecastMin !== null && forecastMin <= cfg.frostC);
-  return { temperature, rainChance, rainDay, forecastMin, raining, rainSkip, frostRisk };
+  return { temperature, rainChance, rainDay, forecastMin, rainSkip, frostRisk };
 }
 
 function zoneData(current, zone, today) {
@@ -201,7 +197,6 @@ function zoneData(current, zone, today) {
   if (!stored.cyclesDate || stored.cyclesDate !== today) {
     stored.cyclesDate = today;
     stored.cycles = 0;
-    current.data.zones[zone.room] = stored;
     current.dirty = true;
   }
   if (typeof stored.cycles !== "number") stored.cycles = 0;
@@ -209,14 +204,14 @@ function zoneData(current, zone, today) {
   return stored;
 }
 
-function closeValves(current, active, now) {
+function closeValves(current, active) {
   for (const id of active.valveIds) {
     const valve = current.mirror.get(id);
     if (!valve || !isValve(valve)) continue;
     if (!truthyOn(valve.state.on)) continue;
     current.api.setDeviceValue(id, "on", false);
     valve.state.on = false;
-    current.lastIssued.set(id, { value: false, at: now });
+    current.lastIssued.set(id, false);
   }
   current.active.delete(active.room);
 }
@@ -268,7 +263,7 @@ function evaluate(current) {
       const wetNow = moisture >= cfg.wetAbove;
       const timedOut = elapsed >= cfg.waterMs;
       if (wetNow || timedOut || weather.rainSkip || weather.frostRisk) {
-        closeValves(current, active, now);
+        closeValves(current, active);
         rec.lastEndAt = now;
         current.dirty = true;
         const why = wetNow
@@ -325,7 +320,7 @@ function evaluate(current) {
     for (const valve of valves) {
       current.api.setDeviceValue(valve.id, "on", true);
       valve.state.on = true;
-      current.lastIssued.set(valve.id, { value: true, at: now });
+      current.lastIssued.set(valve.id, true);
       valveIds.push(valve.id);
     }
     current.active.set(zone.room, { room: zone.room, startedAt: now, valveIds });
@@ -473,7 +468,7 @@ function start(config, api) {
       const current = state;
       if (!current || current.stopped || id !== STATUS_ID || key !== "on") return;
       if (!Boolean(value)) {
-        for (const active of [...current.active.values()]) closeValves(current, active, Number(current.now()));
+        for (const active of [...current.active.values()]) closeValves(current, active);
       }
       current.enabled = Boolean(value);
       current.dirty = true;
@@ -535,13 +530,13 @@ function start(config, api) {
         const prior = previousOn === undefined ? undefined : truthyOn(previousOn);
         const issued = current.lastIssued.get(id);
         const now = Number(current.now());
-        const echo = issued && issued.value === incoming;
+        const echo = issued === incoming;
         if (prior !== undefined && incoming !== prior && !echo) {
           current.overrides.set(id, now + current.cfg.overrideMs);
           for (const [room, active] of [...current.active]) {
             if (active.valveIds.includes(id)) current.active.delete(room);
           }
-          log("info", `${labelFor(entry)}: switched by hand — leaving it alone`);
+          log("info", `${entry.name || entry.id}: switched by hand — leaving it alone`);
         }
       }
       const relevant = id === WEATHER_ID || id === FORECAST_ID ||
