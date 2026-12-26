@@ -41,6 +41,12 @@ function log(level, message) {
   }
 }
 
+function notify(current, body) {
+  if (!current || !current.cfg.notify) return;
+  if (typeof current.api.notify !== "function") return;
+  current.api.notify("Garden", body, { deviceId: STATUS_ID });
+}
+
 function dataFile() {
   const dir = process.env.DOIMUS_DATA || path.join(process.env.HOME || ".", ".doimus");
   return path.join(dir, DATA_FILE);
@@ -139,6 +145,7 @@ function readConfig(raw) {
     rainMm: clamp(num(cfg.rain_skip_mm, 2), 0, 100),
     frostC: clamp(num(cfg.frost_c, 1), -10, 10),
     overrideMs: clamp(num(cfg.override_minutes, 30), 0, 480) * 60000,
+    notify: cfg.notify !== false,
     intervalMs: clamp(num(cfg.interval_seconds, 60), 15, 3600) * 1000,
     timezone: String(cfg.timezone || "").trim() || defaultTz,
   };
@@ -272,6 +279,7 @@ function evaluate(current) {
             ? `run time reached`
             : weather.frostRisk ? "frost guard" : "rain expected";
         changedText = `Watering stopped for ${zone.room} — ${why}`;
+        notify(current, changedText);
         statuses.push({ zone, moisture, state: "finished", text: `stopped (${why})` });
         log("info", `${zone.room}: watering stopped (${why})`);
       } else {
@@ -328,6 +336,7 @@ function evaluate(current) {
     current.dirty = true;
     wateringNames.push(zone.room);
     changedText = `Watering ${zone.room} — soil ${moisture}%`;
+    notify(current, changedText);
     statuses.push({ zone, moisture, state: "started", text: `started (soil ${moisture}%)` });
     log("info", `${zone.room}: watering started (soil ${moisture}%, cycle ${rec.cycles}/${cfg.maxCycles})`);
   }

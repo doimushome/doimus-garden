@@ -29,8 +29,8 @@ skips on forecast rain or frost, and keeps soak cycles and a daily limit.
 
 ## Setup
 
-1. Install the plugin with `devices:read`, `devices:write` and
-   `devices:virtual`.
+1. Install the plugin with `devices:read`, `devices:write`, `devices:virtual`
+   and `notifications`.
 2. In the app, assign your **soil moisture sensor and irrigation valve to the
    same room** (e.g. "Garden" or "Front garden").
 3. Enable the hub's **Weather** service for rain and frost skip.
@@ -48,6 +48,7 @@ skips on forecast rain or frost, and keeps soak cycles and a daily limit.
 | Skip when rain chance is at or above | 60% | Forecast chance threshold. |
 | Skip when rain forecast is at or above | 2 mm | Forecast amount threshold. |
 | Frost guard at or below | 1 °C | Current or forecast low threshold. |
+| Send notifications | on | Push when watering starts and stops. |
 | Respect hand changes | 30 min | Pause after a manual valve change. |
 | Check interval / timezone | 60 s / hub | Advanced options. |
 

@@ -1,6 +1,6 @@
 {
   "name": "doimus-garden",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local garden watering intelligence: soil-moisture driven irrigation with rain skip, frost guard, soak cycles and daily limits",
   "license": "MIT",
   "main": "index.js",
@@ -9,7 +9,8 @@
     "permissions": [
       "devices:read",
       "devices:write",
-      "devices:virtual"
+      "devices:virtual",
+      "notifications"
     ],
     "test_action": "testConfig"
   },
