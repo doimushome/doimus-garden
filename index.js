@@ -12,6 +12,9 @@ const STATUS_ID = "doimus-garden";
 const WEATHER_ID = "weather-core";
 const FORECAST_ID = "weather-core-forecast-1";
 const DATA_FILE = "doimus-garden.json";
+// A report that contradicts a command issued this recently is a stale
+// in-flight echo, not a hand switch: ignore it instead of pausing.
+const COMMAND_GRACE_MS = 15 * 1000;
 
 const STATUS_UI = {
   sections: [
@@ -218,7 +221,7 @@ function closeValves(current, active) {
     if (!truthyOn(valve.state.on)) continue;
     current.api.setDeviceValue(id, "on", false);
     valve.state.on = false;
-    current.lastIssued.set(id, false);
+    current.lastIssued.set(id, { value: false, at: Number(current.now()) });
   }
   current.active.delete(active.room);
 }
@@ -328,7 +331,7 @@ function evaluate(current) {
     for (const valve of valves) {
       current.api.setDeviceValue(valve.id, "on", true);
       valve.state.on = true;
-      current.lastIssued.set(valve.id, true);
+      current.lastIssued.set(valve.id, { value: true, at: now });
       valveIds.push(valve.id);
     }
     current.active.set(zone.room, { room: zone.room, startedAt: now, valveIds });
@@ -539,13 +542,18 @@ function start(config, api) {
         const prior = previousOn === undefined ? undefined : truthyOn(previousOn);
         const issued = current.lastIssued.get(id);
         const now = Number(current.now());
-        const echo = issued === incoming;
+        const echo = issued && issued.value === incoming;
+        const inFlight = issued && now >= issued.at && now - issued.at < COMMAND_GRACE_MS;
         if (prior !== undefined && incoming !== prior && !echo) {
-          current.overrides.set(id, now + current.cfg.overrideMs);
-          for (const [room, active] of [...current.active]) {
-            if (active.valveIds.includes(id)) current.active.delete(room);
+          if (inFlight) {
+            entry.state.on = previousOn;
+          } else {
+            current.overrides.set(id, now + current.cfg.overrideMs);
+            for (const [room, active] of [...current.active]) {
+              if (active.valveIds.includes(id)) current.active.delete(room);
+            }
+            log("info", `${entry.name || entry.id}: switched by hand — leaving it alone`);
           }
-          log("info", `${entry.name || entry.id}: switched by hand — leaving it alone`);
         }
       }
       const relevant = id === WEATHER_ID || id === FORECAST_ID ||

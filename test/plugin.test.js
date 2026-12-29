@@ -35,6 +35,7 @@ function harness(config, devices = []) {
     commands: [],
     disposed: 0,
     logs: [],
+    notifications: [],
     subscribed: 0,
     handlers: { snapshot: null, event: null, command: null, action: null },
   };
@@ -61,6 +62,7 @@ function harness(config, devices = []) {
     onAction: slot("action"),
     getConfig: () => config,
     log: (level, message) => h.logs.push({ level, message }),
+    notify: (title, body, data) => h.notifications.push({ title, body, data }),
   };
   h.emit = (ev) => h.handlers.event && h.handlers.event(ev);
   h.command = (...args) => h.handlers.command && h.handlers.command(...args);
@@ -237,6 +239,19 @@ describe("manual changes and missing valves", () => {
     plugin.__setNow(() => (T0 + 60 + 31 * 60) * 1000);
     plugin.__tick();
     assert.strictEqual(h.commands.length, 2);
+    plugin.stop();
+  });
+
+  test("a stale valve echo does not pause watering or re-notify", () => {
+    const h = boot(BASE, [soil(28), valve(false), weather(), forecast()]);
+    assert.strictEqual(h.commands.length, 1);
+    assert.strictEqual(h.notifications.length, 1);
+    plugin.__setNow(() => (T0 + 5) * 1000);
+    h.emit({ deviceId: "valve-1", state: { on: false } });
+    plugin.__tick();
+    assert.strictEqual(h.commands.length, 1);
+    assert.strictEqual(h.notifications.length, 1);
+    assert.strictEqual(h.status().mode, "watering");
     plugin.stop();
   });
 
